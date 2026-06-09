@@ -1,3 +1,5 @@
 ml_service
 __pycache__
 uploads
+cartels_contracts_data.csv
+saved_models
