@@ -1,58 +1,66 @@
-# Anomaly Detection ML Microservice
+# Cartel Detection ML Microservice
 
-This repository contains a production-ready FastAPI microservice for detecting anomalies in public procurement data, migrating from a monolithic Streamlit approach to a service-oriented architecture.
+This is the AI service for the Public Procurement Cartel Detection system. It implements a Gradient Boosting Classifier based on the research study "Public procurement cartels: A large-sample testing of screens using machine learning."
 
-## Project Architecture
+## Features
+- **Generalization**: Uses regularized tree parameters to prevent overfitting.
+- **Historical Analysis**: Automatically looks up bidder-year aggregates and Benford Law (MAD) scores.
+- **Leakage Protection**: Uses tender-level cluster validation logic.
+- **Production Ready**: Built with FastAPI and Pydantic.
 
-The architecture relies on layered design principles to ensure maintainability:
-- **`app/main.py`**: The entrypoint representing the FastAPI application instance.
-- **`app/core/`**: Central configuration using `pydantic-settings` and structured logging.
-- **`app/db/`**: Defines SQLAlchemy DB sessions and ORM models storing metadata, training logs, prediction history, and anomaly results. (SQLite is used initially but is structured to allow PostgreSQL via SQLAlchemy/Alembic).
-- **`app/models/`**: Encapsulates ML logic—defining Scikit-learn models (Autoencoder, Isolation Forest, One-Class SVM), saving/loading `joblib` artifacts via `model_loader.py`, and processing arrays for predictions.
-- **`app/schemas/`**: Pydantic basemodels validating request and response JSON structures across the APIs.
-- **`app/services/`**: The core business logic interconnecting DB workflows and ML evaluations. The endpoints merely invoke these services.
-- **`app/utils/`**: Shared algorithms and routines like file handling and scalable dataset scaling/encoding (`preprocessing.py`).
+## Quick Start
 
-## Setup Instructions
+### 1. Installation
+Ensure you have Python 3.9+ installed and run:
+```bash
+pip install -r requirements.txt
+```
 
-1. **Prerequisites**: Python 3.9+
-2. **Environment**:
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # Or `venv\Scripts\activate` on Windows
-    ```
-3. **Install Dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    ```
-4. **Environment Variables**:
-    You can create an `.env` file in the root. By default, the `config.py` provides reasonable defaults.
+### 2. Train the Model
+Place your `cartels_contracts_data.csv` in the `uploads/` folder and run:
+```bash
+python train_and_export.py
+```
+This generates `app/model_assets.joblib`, which contains the "brain" of the service.
 
-## Run Instructions
-
-Start the FastAPI application with Unvicorn:
+### 3. Run the API
 ```bash
 uvicorn app.main:app --reload
 ```
+The API will be available at `http://localhost:8000`. You can view the interactive documentation at `http://localhost:8000/docs`.
 
-Then visit the interactive API documentation:
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+## API Endpoints
 
-## API Endpoints List
+### `POST /predict`
+Submit contract details to get a risk score.
 
-- `GET /health` (`app/routes/health_routes.py`): Validate server uptime and model cache.
-- `POST /dataset/upload` (`app/routes/dataset_routes.py`): Upload CSV files to the `uploads/` directory; logs metadata to the DB.
-- `GET /dataset/` (`app/routes/dataset_routes.py`): Fetch upload history.
-- `POST /train/` (`app/routes/train_routes.py`): Asynchronously train the anomaly ensemble on an uploaded dataset id. Saves serialized `joblib` artifacts.
-- `GET /train/info` (`app/routes/train_routes.py`): Retrieve active model tags and metadata config.
-- `POST /predict/` (`app/routes/predict_routes.py`): Send JSON rows to run predictions. Returns ensemble scores, votes, anomaly classifications, and explainability strings.
-- `POST /predict/batch` (`app/routes/predict_routes.py`): Supply an uploaded dataset ID to generate and log bulk predictions to SQLite.
+**Sample Request Body:**
+```json
+{
+  "country": "ES",
+  "tender_year": 2010,
+  "bidder_id": "Bidder_39229",
+  "buyer_id": "Buyer_13610",
+  "main_cpv_2": "market_6",
+  "main_cpv_3": "market_6_46",
+  "bid_price": 500000,
+  "lot_bidscount": 2,
+  "singleb": 0,
+  "bid_isconsortium": 0,
+  "bid_issubcontracted": 0
+}
+```
 
-## Future Extension Guidelines
-
-To expand the application in the future:
-1. **Model Versioning**: Expand the `ModelVersion` table. Currently, models save to a single folder (`saved_models/`). Modify the loader and training services to segregate version tags into subdirectories.
-2. **Real-time Analytics Dashboard**: Read data directly from the SQLite `anomaly_results` table for Streamlit or React frontends.
-3. **Authentication**: Easily slip FastAPI dependencies inside `app.main` (e.g., OAuth2 via generic FastAPI utilities).
-4. **PostgreSQL Migration**: Initialize Alembic, configure the PostgreSQL DB URI in `.env`, and generate new revision migrations based off `app/db/models.py`.
+**Output:**
+```json
+{
+  "bidder_id": "Bidder_39229",
+  "risk_score": 0.8421,
+  "risk_level": "High",
+  "flags": {
+    "high_mad": true,
+    "single_bid": false,
+    "subcontracted": false
+  }
+}
+```
