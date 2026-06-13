@@ -16,7 +16,9 @@ if not os.path.exists(ASSETS_PATH):
     model_assets = None
     print("Warning: model_assets.joblib not found. Please run train_and_export.py first.")
 else:
+    print(f"Loading model assets from {ASSETS_PATH}...")
     model_assets = joblib.load(ASSETS_PATH)
+    print("Model assets loaded successfully.")
 
 class ContractInput(BaseModel):
     country: str

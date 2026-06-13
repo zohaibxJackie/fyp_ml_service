@@ -1,6 +1,6 @@
 # Cartel Detection ML Microservice
 
-This is the AI service for the Public Procurement Cartel Detection system. It implements a Gradient Boosting Classifier based on the research study "Public procurement cartels: A large-sample testing of screens using machine learning."
+This is the AI service for the Public Procurement Cartel Detection system. It implements a Random Forest Model on "Cartels Contract Data"
 
 ## Features
 - **Generalization**: Uses regularized tree parameters to prevent overfitting.
@@ -21,7 +21,7 @@ Place your `cartels_contracts_data.csv` in the `uploads/` folder and run:
 ```bash
 python train_and_export.py
 ```
-This generates `app/model_assets.joblib`, which contains the "brain" of the service.
+This generates `saved_models/model_assets.joblib`, which contains the "brain" of the service.
 
 ### 3. Run the API
 ```bash
